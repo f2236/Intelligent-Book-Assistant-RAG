@@ -1,0 +1,324 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── "Obsidian" app theme — the authenticated product (dashboard onward).
+   Deliberately more restrained than the marketing theme: a near-neutral
+   graphite base with gold as the one warm accent and electric cyan as the
+   cool "data/tech" counterpoint, so dense screens stay calm and legible. ── */
+:root {
+  --radius: 1rem;
+
+  --background: oklch(0.985 0.003 258);
+  --foreground: oklch(0.16 0.014 258);
+
+  --surface: oklch(1 0 0 / 72%);
+  --surface-border: oklch(0.88 0.008 258 / 60%);
+
+  --card: oklch(1 0 0 / 82%);
+  --card-foreground: oklch(0.16 0.014 258);
+
+  --popover: oklch(1 0 0 / 97%);
+  --popover-foreground: oklch(0.16 0.014 258);
+
+  --primary: oklch(0.6 0.15 80);
+  --primary-foreground: oklch(0.99 0 0);
+
+  --secondary: oklch(0.56 0.13 205);
+  --secondary-foreground: oklch(0.99 0 0);
+
+  --accent: oklch(0.58 0.15 300);
+  --accent-foreground: oklch(0.99 0 0);
+
+  --muted: oklch(0.95 0.006 258);
+  --muted-foreground: oklch(0.46 0.012 258);
+
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --success: oklch(0.58 0.14 155);
+  --warning: oklch(0.65 0.16 75);
+
+  --border: oklch(0.89 0.008 258 / 70%);
+  --input: oklch(0.91 0.008 258 / 85%);
+  --ring: oklch(0.6 0.15 80 / 40%);
+
+  /* Tight, warm-only sweep (gold → amber → deep amber). A gold→cyan blend
+     dips through a muddy green midpoint at small sizes, so cyan stays a
+     separate solid accent (--secondary) instead of being mixed into the
+     gradient — see --secondary above for where the "cool" half of the
+     brand shows up. */
+  --gradient-from: oklch(0.66 0.15 84);
+  --gradient-via: oklch(0.6 0.15 58);
+  --gradient-to: oklch(0.52 0.17 30);
+}
+
+.dark {
+  --background: oklch(0.115 0.012 258);
+  --foreground: oklch(0.97 0.006 260);
+
+  --surface: oklch(0.24 0.018 258 / 58%);
+  --surface-border: oklch(1 0 0 / 10%);
+
+  --card: oklch(0.22 0.02 258 / 76%);
+  --card-foreground: oklch(0.97 0.006 260);
+
+  --popover: oklch(0.17 0.018 258 / 98%);
+  --popover-foreground: oklch(0.97 0.006 260);
+
+  --primary: oklch(0.8 0.15 85);
+  --primary-foreground: oklch(0.14 0.02 258);
+
+  --secondary: oklch(0.75 0.13 200);
+  --secondary-foreground: oklch(0.12 0.02 258);
+
+  --accent: oklch(0.74 0.15 300);
+  --accent-foreground: oklch(0.12 0.02 258);
+
+  --muted: oklch(0.26 0.016 258);
+  --muted-foreground: oklch(0.68 0.012 258);
+
+  --destructive: oklch(0.66 0.22 25);
+  --destructive-foreground: oklch(0.97 0.01 260);
+
+  --success: oklch(0.72 0.15 155);
+  --warning: oklch(0.8 0.16 78);
+
+  --border: oklch(1 0 0 / 13%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.8 0.15 85 / 45%);
+
+  --gradient-from: oklch(0.84 0.15 88);
+  --gradient-via: oklch(0.76 0.15 62);
+  --gradient-to: oklch(0.66 0.17 32);
+}
+
+/* ── "Ink & Gold" editorial theme — scoped to pre-login pages only ───────
+   (landing, about, features, pricing, contact, login/register/forgot/reset).
+   The authenticated app keeps its own violet/cyan SaaS palette above. ── */
+.theme-nova {
+  --background: oklch(0.98 0.012 85);
+  --foreground: oklch(0.2 0.03 255);
+
+  --surface: oklch(1 0 0 / 68%);
+  --surface-border: oklch(0.85 0.02 80 / 55%);
+
+  --card: oklch(1 0 0 / 82%);
+  --card-foreground: oklch(0.2 0.03 255);
+
+  --popover: oklch(1 0 0 / 97%);
+  --popover-foreground: oklch(0.2 0.03 255);
+
+  --primary: oklch(0.62 0.15 75);
+  --primary-foreground: oklch(0.99 0 0);
+
+  --secondary: oklch(0.6 0.19 30);
+  --secondary-foreground: oklch(0.99 0 0);
+
+  --accent: oklch(0.6 0.12 175);
+  --accent-foreground: oklch(0.99 0 0);
+
+  --muted: oklch(0.94 0.015 80);
+  --muted-foreground: oklch(0.45 0.02 90);
+
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --success: oklch(0.6 0.14 155);
+  --warning: oklch(0.68 0.17 75);
+
+  --border: oklch(0.88 0.02 80 / 70%);
+  --input: oklch(0.9 0.02 80 / 85%);
+  --ring: oklch(0.62 0.15 75 / 45%);
+
+  --gradient-from: oklch(0.68 0.16 82);
+  --gradient-via: oklch(0.6 0.18 45);
+  --gradient-to: oklch(0.54 0.2 22);
+}
+
+.dark .theme-nova {
+  --background: oklch(0.15 0.025 255);
+  --foreground: oklch(0.96 0.015 80);
+
+  --surface: oklch(0.23 0.03 255 / 52%);
+  --surface-border: oklch(1 0 0 / 9%);
+
+  --card: oklch(0.2 0.03 255 / 62%);
+  --card-foreground: oklch(0.96 0.015 80);
+
+  --popover: oklch(0.17 0.03 255 / 98%);
+  --popover-foreground: oklch(0.96 0.015 80);
+
+  --primary: oklch(0.8 0.15 82);
+  --primary-foreground: oklch(0.16 0.03 255);
+
+  --secondary: oklch(0.66 0.19 28);
+  --secondary-foreground: oklch(0.98 0.01 80);
+
+  --accent: oklch(0.72 0.12 175);
+  --accent-foreground: oklch(0.14 0.03 255);
+
+  --muted: oklch(0.24 0.025 255);
+  --muted-foreground: oklch(0.7 0.02 90);
+
+  --destructive: oklch(0.66 0.22 25);
+  --destructive-foreground: oklch(0.97 0.01 80);
+
+  --success: oklch(0.72 0.15 155);
+  --warning: oklch(0.78 0.16 78);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.8 0.15 82 / 45%);
+
+  --gradient-from: oklch(0.82 0.16 85);
+  --gradient-via: oklch(0.72 0.18 48);
+  --gradient-to: oklch(0.62 0.2 20);
+}
+
+.theme-nova {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-border: var(--surface-border);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 0.5rem);
+  --radius-md: calc(var(--radius) - 0.25rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.5rem);
+  --radius-2xl: calc(var(--radius) + 1rem);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+
+  --animate-blob: blob 18s infinite ease-in-out;
+  --animate-aurora: aurora 22s infinite ease-in-out;
+  --animate-float: float 6s infinite ease-in-out;
+  --animate-shimmer: shimmer 2.2s infinite linear;
+  --animate-marquee: marquee 32s linear infinite;
+}
+
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(4%, -6%) scale(1.08); }
+  50% { transform: translate(-3%, 4%) scale(0.96); }
+  75% { transform: translate(-6%, -3%) scale(1.04); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes aurora {
+  0%, 100% { transform: translate(-8%, -6%) rotate(0deg) scale(1); }
+  33% { transform: translate(6%, 4%) rotate(8deg) scale(1.12); }
+  66% { transform: translate(-4%, 8%) rotate(-6deg) scale(0.95); }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 15% 10%, color-mix(in oklch, var(--primary), transparent 88%), transparent 45%),
+      radial-gradient(circle at 85% 0%, color-mix(in oklch, var(--secondary), transparent 90%), transparent 40%),
+      radial-gradient(circle at 50% 100%, color-mix(in oklch, var(--accent), transparent 92%), transparent 45%);
+    background-attachment: fixed;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-surface backdrop-blur-xl border border-surface-border;
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 7%),
+      0 1px 2px oklch(0 0 0 / 25%),
+      0 12px 24px -12px oklch(0 0 0 / 35%);
+  }
+
+  .glass-strong {
+    @apply bg-popover backdrop-blur-2xl border border-surface-border;
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 9%),
+      0 4px 16px oklch(0 0 0 / 30%),
+      0 24px 48px -16px oklch(0 0 0 / 45%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(120deg, var(--gradient-from), var(--gradient-via), var(--gradient-to));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .bg-gradient-brand {
+    background: linear-gradient(120deg, var(--gradient-from), var(--gradient-via), var(--gradient-to));
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--color-muted) 0%,
+      color-mix(in oklch, var(--color-muted), white 15%) 50%,
+      var(--color-muted) 100%
+    );
+    background-size: 800px 100%;
+    animation: var(--animate-shimmer);
+  }
+}
