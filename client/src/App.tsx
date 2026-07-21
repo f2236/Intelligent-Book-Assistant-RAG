@@ -4,7 +4,8 @@ import { Routes, Route } from "react-router-dom";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { ProtectedRoute, AdminRoute, GuestOnlyRoute } from "@/components/shared/ProtectedRoute";
+import { AdminLayout } from "@/components/layout/AdminLayout";
+import { ProtectedRoute, AdminRoute, AdminGuestOnlyRoute, GuestOnlyRoute } from "@/components/shared/ProtectedRoute";
 import { FullscreenLoader } from "@/components/shared/FullscreenLoader";
 
 function lazyPage<T extends Record<string, React.ComponentType>>(
@@ -19,6 +20,7 @@ const AboutPage = lazyPage(() => import("@/pages/marketing/AboutPage"), "AboutPa
 const FeaturesPage = lazyPage(() => import("@/pages/marketing/FeaturesPage"), "FeaturesPage");
 const PricingPage = lazyPage(() => import("@/pages/marketing/PricingPage"), "PricingPage");
 const ContactPage = lazyPage(() => import("@/pages/marketing/ContactPage"), "ContactPage");
+const PortalSelectPage = lazyPage(() => import("@/pages/marketing/PortalSelectPage"), "PortalSelectPage");
 
 const LoginPage = lazyPage(() => import("@/pages/auth/LoginPage"), "LoginPage");
 const RegisterPage = lazyPage(() => import("@/pages/auth/RegisterPage"), "RegisterPage");
@@ -52,6 +54,7 @@ const AnalyticsPage = lazyPage(() => import("@/pages/productivity/AnalyticsPage"
 const WeeklyReportsPage = lazyPage(() => import("@/pages/productivity/WeeklyReportsPage"), "WeeklyReportsPage");
 const FeedbackPage = lazyPage(() => import("@/pages/feedback/FeedbackPage"), "FeedbackPage");
 const AdminPage = lazyPage(() => import("@/pages/admin/AdminPage"), "AdminPage");
+const AdminLoginPage = lazyPage(() => import("@/pages/admin/AdminLoginPage"), "AdminLoginPage");
 
 const NotFoundPage = lazyPage(() => import("@/pages/NotFoundPage"), "NotFoundPage");
 
@@ -66,6 +69,8 @@ export default function App() {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<ContactPage />} />
         </Route>
+
+        <Route path="/portal" element={<PortalSelectPage />} />
 
         <Route element={<GuestOnlyRoute />}>
           <Route element={<AuthLayout />}>
@@ -106,8 +111,12 @@ export default function App() {
           </Route>
         </Route>
 
+        <Route element={<AdminGuestOnlyRoute />}>
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+        </Route>
+
         <Route element={<AdminRoute />}>
-          <Route element={<DashboardLayout />}>
+          <Route element={<AdminLayout />}>
             <Route path="/admin" element={<AdminPage />} />
           </Route>
         </Route>

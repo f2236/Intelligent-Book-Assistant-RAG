@@ -73,6 +73,32 @@ export const login = asyncHandler(async (req, res) => {
   const valid = await user.comparePassword(password);
   if (!valid) throw ApiError.unauthorized("Invalid email or password");
 
+  if (!user.isActive) throw ApiError.forbidden("Your account has been deactivated. Contact an administrator.");
+
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  await issueSessionAndRespond(req, res, user);
+});
+
+/**
+ * Dedicated admin-portal login. Deliberately separate from the student
+ * `login` above so the admin console never accepts a student credential pair
+ * (defense in depth beyond the client-side route guard).
+ */
+export const adminLogin = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  const user = await User.findOne({ email: email.toLowerCase() }).select("+passwordHash");
+  if (!user || user.authProvider !== "local" || user.role !== "admin") {
+    throw ApiError.unauthorized("Invalid email or password");
+  }
+
+  const valid = await user.comparePassword(password);
+  if (!valid) throw ApiError.unauthorized("Invalid email or password");
+
+  if (!user.isActive) throw ApiError.forbidden("This admin account has been deactivated.");
+
   user.lastLoginAt = new Date();
   await user.save();
 
@@ -93,7 +119,8 @@ export const refresh = asyncHandler(async (req, res) => {
   }
 
   const user = await User.findById(rotated.userId);
-  if (!user) {
+  if (!user || !user.isActive) {
+    await revokeSession(rotated.rawRefreshToken);
     clearRefreshCookie(res);
     throw ApiError.unauthorized("Session expired, please log in again");
   }
@@ -197,6 +224,9 @@ export const googleCallback = [
   },
   asyncHandler(async (req, res) => {
     const user = req.user;
+    if (!user.isActive) {
+      return res.redirect(`${process.env.CLIENT_URL}/login?error=deactivated`);
+    }
     user.lastLoginAt = new Date();
     await user.save();
 

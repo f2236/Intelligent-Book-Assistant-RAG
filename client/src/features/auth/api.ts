@@ -20,6 +20,15 @@ export async function logoutUser() {
   await api.post("/auth/logout");
 }
 
+export async function adminLoginUser(payload: { email: string; password: string }) {
+  const res = await api.post<ApiSuccess<SessionPayload>>("/auth/admin-login", payload);
+  return res.data.data;
+}
+
+export async function deleteMyAccount() {
+  await api.delete("/users/me");
+}
+
 export async function verifyEmail(token: string) {
   const res = await api.get<ApiSuccess<null>>(`/auth/verify-email/${token}`);
   return res.data;

@@ -5,10 +5,8 @@ import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/Logo";
 import { NAV_SECTIONS } from "./nav-config";
 import { useUIStore } from "@/store/uiStore";
-import { useAuthStore } from "@/store/authStore";
 
 function SidebarContent({ collapsed }: { collapsed: boolean }) {
-  const role = useAuthStore((s) => s.user?.role);
   const setMobileSidebarOpen = useUIStore((s) => s.setMobileSidebarOpen);
 
   return (
@@ -19,7 +17,7 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">
         {NAV_SECTIONS.map((section) => {
-          const items = section.items.filter((item) => !item.adminOnly || role === "admin");
+          const items = section.items;
           if (!items.length) return null;
 
           return (

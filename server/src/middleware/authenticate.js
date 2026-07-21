@@ -20,6 +20,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
 
   const user = await User.findById(payload.sub);
   if (!user) throw ApiError.unauthorized("User no longer exists");
+  if (!user.isActive) throw ApiError.forbidden("Your account has been deactivated. Contact an administrator.");
 
   req.user = user;
   next();

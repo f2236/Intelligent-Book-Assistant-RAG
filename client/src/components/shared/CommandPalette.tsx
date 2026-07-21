@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, LogOut, SunMoon, CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
 import { useCommandPaletteStore } from "@/store/commandPaletteStore";
-import { useAuthStore } from "@/store/authStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useLogout } from "@/features/auth/hooks";
 import { NAV_SECTIONS, type NavItem } from "@/components/layout/nav-config";
@@ -23,7 +22,6 @@ export function CommandPalette() {
   const open = useCommandPaletteStore((s) => s.open);
   const close = useCommandPaletteStore((s) => s.close);
   const navigate = useNavigate();
-  const role = useAuthStore((s) => s.user?.role);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const logout = useLogout();
 
@@ -50,16 +48,14 @@ export function CommandPalette() {
 
   const entries = useMemo<CommandEntry[]>(() => {
     const navEntries: CommandEntry[] = NAV_SECTIONS.flatMap((section) =>
-      section.items
-        .filter((item) => !item.adminOnly || role === "admin")
-        .map((item) => ({
-          id: `nav-${item.to}`,
-          label: item.label,
-          group: "Navigate",
-          icon: item.icon,
-          functional: item.functional,
-          run: () => navigate(item.to),
-        }))
+      section.items.map((item) => ({
+        id: `nav-${item.to}`,
+        label: item.label,
+        group: "Navigate",
+        icon: item.icon,
+        functional: item.functional,
+        run: () => navigate(item.to),
+      }))
     );
 
     const actionEntries: CommandEntry[] = [
@@ -69,7 +65,7 @@ export function CommandPalette() {
 
     return [...navEntries, ...actionEntries];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role]);
+  }, []);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return entries;

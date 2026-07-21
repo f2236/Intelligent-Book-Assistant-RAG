@@ -42,10 +42,10 @@ export function PublicNavbar() {
 
         <div className="hidden items-center gap-2 md:flex">
           <Button variant="ghost" asChild>
-            <Link to="/login">Log in</Link>
+            <Link to="/portal">Log in</Link>
           </Button>
           <Button asChild>
-            <Link to="/register">Get started</Link>
+            <Link to="/portal">Get started</Link>
           </Button>
         </div>
 
@@ -82,10 +82,10 @@ export function PublicNavbar() {
             </nav>
             <div className="mt-8 flex flex-col gap-3">
               <Button variant="outline" asChild onClick={() => setOpen(false)}>
-                <Link to="/login">Log in</Link>
+                <Link to="/portal">Log in</Link>
               </Button>
               <Button asChild onClick={() => setOpen(false)}>
-                <Link to="/register">Get started</Link>
+                <Link to="/portal">Get started</Link>
               </Button>
             </div>
           </motion.div>

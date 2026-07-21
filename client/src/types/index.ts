@@ -8,11 +8,30 @@ export interface User {
   avatarUrl: string;
   role: UserRole;
   authProvider: AuthProvider;
+  isActive: boolean;
   isEmailVerified: boolean;
   university: string;
   bio: string;
   timezone: string;
   createdAt: string;
+}
+
+export interface Student {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string;
+  authProvider: AuthProvider;
+  isActive: boolean;
+  isEmailVerified: boolean;
+  university: string;
+  bio: string;
+  timezone: string;
+  lastLoginAt: string | null;
+  createdAt: string;
+  taskCount: number;
+  completedTaskCount: number;
+  goalCount: number;
 }
 
 export type TaskPriority = "low" | "medium" | "high";

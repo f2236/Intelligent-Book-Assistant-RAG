@@ -68,6 +68,28 @@ export function useLogout() {
   });
 }
 
+export function useAdminLogin() {
+  const setSession = useAuthStore((s) => s.setSession);
+  return useMutation({
+    mutationFn: authApi.adminLoginUser,
+    onSuccess: ({ user, accessToken }) => {
+      setSession(user, accessToken);
+      toast.success(`Welcome back, ${user.name.split(" ")[0]}`);
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  const clearSession = useAuthStore((s) => s.clearSession);
+  return useMutation({
+    mutationFn: authApi.deleteMyAccount,
+    onSuccess: () => {
+      clearSession();
+      toast.success("Your account has been deleted");
+    },
+  });
+}
+
 export function useUpdateProfile() {
   const setUser = useAuthStore((s) => s.setUser);
   return useMutation({

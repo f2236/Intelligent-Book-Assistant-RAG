@@ -53,6 +53,7 @@ export const updateTask = asyncHandler(async (req, res) => {
   }
   if (task.status === "done" && !task.completedAt) task.completedAt = new Date();
   if (task.status !== "done") task.completedAt = null;
+  if (task.isModified("dueDate")) task.dueReminderSentAt = null;
 
   await task.save();
   res.json({ success: true, data: { task } });

@@ -3,6 +3,10 @@ import { Readable } from "node:stream";
 import { ApiError } from "../utils/ApiError.js";
 import cloudinary from "../config/cloudinary.js";
 import { getIntegrationStatus } from "../config/integrations.js";
+import { cascadeDeleteUser } from "../services/accountService.js";
+
+const REFRESH_COOKIE_NAME = process.env.REFRESH_COOKIE_NAME || "nn_refresh_token";
+const REFRESH_COOKIE_PATH = "/api/auth";
 
 export const getMe = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { user: req.user.toPublicJSON() } });
@@ -41,4 +45,11 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, data: { user: req.user.toPublicJSON() } });
+});
+
+export const deleteMe = asyncHandler(async (req, res) => {
+  await cascadeDeleteUser(req.user._id);
+
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
+  res.json({ success: true, message: "Account deleted" });
 });

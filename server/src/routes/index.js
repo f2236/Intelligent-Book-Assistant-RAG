@@ -6,6 +6,7 @@ import goalRoutes from "./goalRoutes.js";
 import notificationRoutes from "./notificationRoutes.js";
 import classroomRoutes from "./classroomRoutes.js";
 import configRoutes from "./configRoutes.js";
+import adminRoutes from "./adminRoutes.js";
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use("/goals", goalRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/classroom", classroomRoutes);
 router.use("/config", configRoutes);
+router.use("/admin", adminRoutes);
 
 export default router;

@@ -1,111 +1,82 @@
-import { ShieldCheck, Users, CheckSquare, Server, Download, Activity, Database, Wifi } from "lucide-react";
-import { AreaChart, Area, XAxis, ResponsiveContainer, Tooltip, CartesianGrid } from "recharts";
-import { FeaturePageHeader } from "@/components/shared/FeaturePageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { ShieldCheck, Users, UserCheck, UserX, CheckSquare } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { StatCard } from "@/components/dashboard/StatCard";
-import { useComingSoon } from "@/store/comingSoonStore";
+import { StudentsTable } from "@/components/admin/StudentsTable";
+import { useStudents } from "@/features/admin/hooks";
+import { cn } from "@/lib/utils";
 
-const GROWTH = [
-  { month: "Feb", users: 40 },
-  { month: "Mar", users: 68 },
-  { month: "Apr", users: 95 },
-  { month: "May", users: 130 },
-  { month: "Jun", users: 172 },
-  { month: "Jul", users: 210 },
-];
-
-const SYSTEM = [
-  { icon: Server, label: "API uptime", value: "99.98%", accent: "success" as const },
-  { icon: Database, label: "DB latency", value: "42ms", accent: "primary" as const },
-  { icon: Wifi, label: "Sync queue", value: "0 pending", accent: "secondary" as const },
-  { icon: Activity, label: "Error rate", value: "0.02%", accent: "accent" as const },
-];
-
-const EXPORTS = ["Users", "Tasks", "Goals", "Classroom sync logs"];
+function AdminStat({
+  icon: Icon,
+  label,
+  value,
+  accent,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  accent: "primary" | "success" | "destructive" | "secondary";
+}) {
+  return (
+    <Card>
+      <CardContent className="flex items-center justify-between pt-6">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">{label}</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight">{value}</p>
+        </div>
+        <div
+          className={cn(
+            "grid h-10 w-10 shrink-0 place-items-center rounded-md",
+            accent === "primary" && "bg-primary/15 text-primary",
+            accent === "success" && "bg-success/15 text-success",
+            accent === "destructive" && "bg-destructive/15 text-destructive",
+            accent === "secondary" && "bg-secondary/20 text-secondary-foreground"
+          )}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function AdminPage() {
-  const openComingSoon = useComingSoon();
+  const { data: students } = useStudents();
+
+  const totalStudents = students?.length || 0;
+  const activeStudents = (students || []).filter((s) => s.isActive).length;
+  const deactivatedStudents = totalStudents - activeStudents;
+  const totalTasks = (students || []).reduce((sum, s) => sum + s.taskCount, 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <FeaturePageHeader icon={ShieldCheck} title="Admin Panel" description="System-wide analytics, exports, and monitoring." />
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="flex items-center justify-between"
+      >
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-md bg-gradient-brand shadow-lg shadow-primary/25">
+            <ShieldCheck className="h-5 w-5 text-primary-foreground" />
+          </span>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Student accounts</h1>
+            <p className="text-sm text-muted-foreground">View every registered student and control account access.</p>
+          </div>
+        </div>
         <Badge variant="secondary">Admin only</Badge>
-      </div>
+      </motion.div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard icon={Users} label="Total users" value="1,284" accent="primary" hint="+38 this month" />
-        <StatCard icon={CheckSquare} label="Tasks created" value="9,842" accent="success" />
-        <StatCard icon={Server} label="Uptime (30d)" value="99.98%" accent="secondary" />
-        <StatCard icon={Database} label="Classroom syncs today" value="312" accent="accent" />
+        <AdminStat icon={Users} label="Total students" value={totalStudents} accent="primary" />
+        <AdminStat icon={UserCheck} label="Active" value={activeStudents} accent="success" />
+        <AdminStat icon={UserX} label="Deactivated" value={deactivatedStudents} accent="destructive" />
+        <AdminStat icon={CheckSquare} label="Tasks created" value={totalTasks} accent="secondary" />
       </div>
 
-      <Tabs defaultValue="analytics">
-        <TabsList>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="export">CSV Export</TabsTrigger>
-          <TabsTrigger value="monitoring">System Monitoring</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="analytics">
-          <Card>
-            <CardHeader>
-              <CardTitle>User growth</CardTitle>
-              <CardDescription>New accounts per month</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart data={GROWTH}>
-                  <defs>
-                    <linearGradient id="adminGrowth" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                  <XAxis dataKey="month" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 12 }} />
-                  <Area type="monotone" dataKey="users" stroke="var(--color-primary)" strokeWidth={2} fill="url(#adminGrowth)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="export">
-          <Card>
-            <CardHeader>
-              <CardTitle>Export data</CardTitle>
-              <CardDescription>Download platform data as CSV for offline analysis.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-2">
-              {EXPORTS.map((label) => (
-                <div key={label} className="glass flex items-center justify-between rounded-xl p-4">
-                  <span className="text-sm font-medium">{label}</span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openComingSoon("CSV Export", { description: "Bulk exports are still in development.", eta: "Sprint 4" })}
-                  >
-                    <Download className="h-3.5 w-3.5" /> Export
-                  </Button>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="monitoring">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SYSTEM.map((s) => (
-              <StatCard key={s.label} icon={s.icon} label={s.label} value={s.value} accent={s.accent} />
-            ))}
-          </div>
-        </TabsContent>
-      </Tabs>
+      <StudentsTable />
     </div>
   );
 }

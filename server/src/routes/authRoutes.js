@@ -17,6 +17,7 @@ const router = Router();
 
 router.post("/register", authLimiter, registerValidator, validateRequest, authController.register);
 router.post("/login", authLimiter, loginValidator, validateRequest, authController.login);
+router.post("/admin-login", authLimiter, loginValidator, validateRequest, authController.adminLogin);
 router.post("/refresh", authController.refresh);
 router.post("/logout", authController.logout);
 router.post("/logout-all", authenticate, authController.logoutAllDevices);

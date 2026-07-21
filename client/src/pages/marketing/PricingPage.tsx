@@ -104,7 +104,7 @@ export function PricingPage() {
                   </CardContent>
                   <CardFooter>
                     <Button className="w-full" variant={plan.highlighted ? "default" : "outline"} asChild>
-                      <Link to={plan.name === "Campus" ? "/contact" : "/register"}>{plan.cta}</Link>
+                      <Link to={plan.name === "Campus" ? "/contact" : "/portal"}>{plan.cta}</Link>
                     </Button>
                   </CardFooter>
                 </Card>

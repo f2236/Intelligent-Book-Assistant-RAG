@@ -13,6 +13,7 @@ const taskSchema = new mongoose.Schema(
     classroomAssignmentId: { type: String, default: null, index: true },
     classroomCourseName: { type: String, default: "" },
     completedAt: { type: Date, default: null },
+    dueReminderSentAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

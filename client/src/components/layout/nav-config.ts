@@ -18,7 +18,6 @@ import {
   MessageSquareHeart,
   User,
   Settings,
-  ShieldCheck,
 } from "lucide-react";
 
 export interface NavItem {
@@ -26,7 +25,6 @@ export interface NavItem {
   to: string;
   icon: LucideIcon;
   functional: boolean;
-  adminOnly?: boolean;
 }
 
 export interface NavSection {
@@ -71,7 +69,6 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Profile", to: "/profile", icon: User, functional: true },
       { label: "Settings", to: "/settings", icon: Settings, functional: true },
-      { label: "Admin Panel", to: "/admin", icon: ShieldCheck, functional: false, adminOnly: true },
     ],
   },
 ];

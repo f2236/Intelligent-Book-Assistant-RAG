@@ -100,7 +100,7 @@ export function LandingPage() {
           <Reveal delay={0.42}>
             <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Button size="lg" asChild>
-                <Link to="/register">
+                <Link to="/portal">
                   Get started free <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -218,7 +218,7 @@ export function LandingPage() {
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Button size="lg" asChild>
-                <Link to="/register">
+                <Link to="/portal">
                   Create free account <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>

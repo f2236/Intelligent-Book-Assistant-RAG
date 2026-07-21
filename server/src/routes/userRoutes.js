@@ -12,5 +12,6 @@ router.use(authenticate);
 router.get("/me", userController.getMe);
 router.patch("/me", updateMeValidator, validateRequest, userController.updateMe);
 router.post("/me/avatar", uploadAvatar, userController.uploadAvatar);
+router.delete("/me", userController.deleteMe);
 
 export default router;

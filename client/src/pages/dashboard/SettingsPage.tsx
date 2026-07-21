@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Moon, Sun, KeyRound, Monitor, LogOut } from "lucide-react";
+import { Moon, Sun, KeyRound, Monitor, LogOut, Trash2, AlertTriangle } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useThemeStore } from "@/store/themeStore";
-import { useChangePassword, useLogoutAllDevices } from "@/features/auth/hooks";
+import { useChangePassword, useLogoutAllDevices, useDeleteAccount } from "@/features/auth/hooks";
 import { getApiErrorMessage } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 const passwordSchema = z
   .object({
@@ -36,6 +46,11 @@ export function SettingsPage() {
   const setTheme = useThemeStore((s) => s.setTheme);
   const changePassword = useChangePassword();
   const logoutAll = useLogoutAllDevices();
+  const deleteAccount = useDeleteAccount();
+  const navigate = useNavigate();
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState("");
 
   const {
     register,
@@ -50,6 +65,8 @@ export function SettingsPage() {
       onError: (err) => toast.error(getApiErrorMessage(err, "Could not change password")),
     });
   };
+
+  const canDelete = confirmEmail.trim().toLowerCase() === user?.email.toLowerCase();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -146,6 +163,66 @@ export function SettingsPage() {
           </Badge>
         </CardContent>
       </Card>
+
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-destructive">
+            <AlertTriangle className="h-4 w-4" /> Danger zone
+          </CardTitle>
+          <CardDescription>Permanently delete your account and all of your data.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium">Delete account</p>
+            <p className="text-xs text-muted-foreground">
+              Removes your tasks, goals, notifications, and Classroom connection. This can't be undone.
+            </p>
+          </div>
+          <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <Trash2 className="h-4 w-4" /> Delete account
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          setDeleteOpen(open);
+          if (!open) setConfirmEmail("");
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete your account?</DialogTitle>
+            <DialogDescription>
+              This permanently deletes your account and all associated data. Type{" "}
+              <span className="font-medium text-foreground">{user?.email}</span> to confirm.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={confirmEmail}
+            onChange={(e) => setConfirmEmail(e.target.value)}
+            placeholder={user?.email}
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!canDelete || deleteAccount.isPending}
+              onClick={() =>
+                deleteAccount.mutate(undefined, {
+                  onSuccess: () => navigate("/"),
+                })
+              }
+            >
+              {deleteAccount.isPending ? "Deleting..." : "Permanently delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

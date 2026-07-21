@@ -18,8 +18,18 @@ export function AdminRoute() {
   const isHydrating = useAuthStore((s) => s.isHydrating);
 
   if (isHydrating) return <FullscreenLoader />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/admin/login" replace />;
   if (user.role !== "admin") return <Navigate to="/dashboard" replace />;
+
+  return <Outlet />;
+}
+
+export function AdminGuestOnlyRoute() {
+  const user = useAuthStore((s) => s.user);
+  const isHydrating = useAuthStore((s) => s.isHydrating);
+
+  if (isHydrating) return <FullscreenLoader />;
+  if (user?.role === "admin") return <Navigate to="/admin" replace />;
 
   return <Outlet />;
 }
