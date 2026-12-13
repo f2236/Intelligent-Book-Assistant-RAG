@@ -1,91 +1,26 @@
+import { useEffect, useState } from "react";
 import { BarChart3, Download, TrendingUp, CheckCircle2, Clock3 } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid, PieChart, Pie, Cell, Legend } from "recharts";
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid, PieChart, Pie, Cell, Legend, AreaChart, Area } from "recharts";
+import toast from "react-hot-toast";
 import { FeaturePageHeader } from "@/components/shared/FeaturePageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/dashboard/StatCard";
-import { useComingSoon } from "@/store/comingSoonStore";
+import { advancedApi } from "@/features/advanced/api";
 
-const TREND = [
-  { week: "W1", completed: 12 },
-  { week: "W2", completed: 18 },
-  { week: "W3", completed: 15 },
-  { week: "W4", completed: 24 },
-  { week: "W5", completed: 21 },
-  { week: "W6", completed: 29 },
-];
-
-const SUBJECT_SPLIT = [
-  { name: "Data Structures", value: 32 },
-  { name: "Linear Algebra", value: 21 },
-  { name: "Research Methods", value: 18 },
-  { name: "Statistics", value: 14 },
-  { name: "Other", value: 15 },
-];
-
+type Analytics = { currentWeek: { tasksCompleted: number; completionRate: number; focusMinutes: number }; averageMood: number | null; focusMinutes30Days: number; moodTrend: Array<{ loggedAt: string; mood: number | null; stressLevel: number | null }>; completionTrend: Array<{ weekStart: string; completed: number }>; subjectMinutes: Record<string, number>; moodProductivityObservation: string | null };
 const COLORS = ["var(--color-primary)", "var(--color-secondary)", "var(--color-accent)", "var(--color-success)", "var(--color-muted-foreground)"];
-
 export function AnalyticsPage() {
-  const openComingSoon = useComingSoon();
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <FeaturePageHeader icon={BarChart3} title="Analytics" description="Turn scattered tasks into a clear picture of your semester." />
-        <Button
-          variant="outline"
-          onClick={() => openComingSoon("Analytics Export", { description: "Exporting reports is still in development.", eta: "Sprint 4" })}
-        >
-          <Download className="h-4 w-4" /> Export
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard icon={CheckCircle2} label="Tasks completed" value="119" accent="success" hint="Last 6 weeks" />
-        <StatCard icon={TrendingUp} label="Completion rate" value="82%" accent="primary" />
-        <StatCard icon={Clock3} label="Avg. focus time" value="3.4h/day" accent="secondary" />
-        <StatCard icon={BarChart3} label="Best week" value="Week 6" accent="accent" />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Completion trend</CardTitle>
-            <CardDescription>Tasks completed per week</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={TREND}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="week" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 12 }} />
-                <Line type="monotone" dataKey="completed" stroke="var(--color-primary)" strokeWidth={3} dot={{ r: 4 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>By subject</CardTitle>
-            <CardDescription>Where your effort is going</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie data={SUBJECT_SPLIT} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3}>
-                  {SUBJECT_SPLIT.map((entry, i) => (
-                    <Cell key={entry.name} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Legend verticalAlign="bottom" height={40} wrapperStyle={{ fontSize: 11 }} />
-                <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 12 }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+  const [data, setData] = useState<Analytics | null>(null);
+  useEffect(() => { advancedApi.analytics().then((result) => setData(result as unknown as Analytics)).catch(() => toast.error("Could not load analytics.")); }, []);
+  const download = () => { if (!data) return; const rows = [["Metric", "Value"], ["Current week completion rate", `${data.currentWeek.completionRate}%`], ["Tasks completed this week", String(data.currentWeek.tasksCompleted)], ["Focus minutes (30 days)", String(data.focusMinutes30Days)], ["Average mood", String(data.averageMood ?? "No data")], ...Object.entries(data.subjectMinutes).map(([subject, minutes]) => [`Focus minutes: ${subject}`, String(minutes)])]; const url = URL.createObjectURL(new Blob([rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")).join("\n")], { type: "text/csv" })); const link = document.createElement("a"); link.href = url; link.download = "neuronest-analytics.csv"; link.click(); URL.revokeObjectURL(url); };
+  const completion = data?.completionTrend.map((item) => ({ week: new Date(item.weekStart).toLocaleDateString(undefined, { month: "short", day: "numeric" }), completed: item.completed })) || [];
+  const subjects = Object.entries(data?.subjectMinutes || {}).map(([name, value]) => ({ name, value }));
+  return <div className="space-y-6"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><FeaturePageHeader icon={BarChart3} title="Analytics" description="See task completion, focus, and wellbeing trends from your saved activity." /><Button variant="outline" disabled={!data} onClick={download}><Download className="h-4 w-4" />Export CSV</Button></div>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4"><StatCard icon={CheckCircle2} label="Tasks completed" value={data?.currentWeek.tasksCompleted ?? "—"} accent="success" hint="This week" /><StatCard icon={TrendingUp} label="Completion rate" value={data ? `${data.currentWeek.completionRate}%` : "—"} accent="primary" hint="This week" /><StatCard icon={Clock3} label="Focus time" value={data ? `${(data.focusMinutes30Days / 60).toFixed(1)}h` : "—"} accent="secondary" hint="Last 30 days" /><StatCard icon={BarChart3} label="Average mood" value={data?.averageMood ? `${data.averageMood} / 5` : "—"} accent="accent" hint="Last 30 days" /></div>
+    <div className="grid gap-6 lg:grid-cols-2"><Card><CardHeader><CardTitle>Task completion trend</CardTitle><CardDescription>Tasks completed per week</CardDescription></CardHeader><CardContent>{completion.length ? <ResponsiveContainer width="100%" height={260}><LineChart data={completion}><CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} /><XAxis dataKey="week" fontSize={12} /><YAxis allowDecimals={false} /><Tooltip /><Line type="monotone" dataKey="completed" stroke="var(--color-primary)" strokeWidth={3} /></LineChart></ResponsiveContainer> : <p className="py-16 text-center text-sm text-muted-foreground">Complete tasks to build your trend.</p>}</CardContent></Card>
+    <Card><CardHeader><CardTitle>Focus time by subject</CardTitle><CardDescription>Minutes logged in the past month</CardDescription></CardHeader><CardContent>{subjects.length ? <ResponsiveContainer width="100%" height={260}><PieChart><Pie data={subjects} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3}>{subjects.map((entry, index) => <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />)}</Pie><Legend verticalAlign="bottom" height={40} wrapperStyle={{ fontSize: 11 }} /><Tooltip /></PieChart></ResponsiveContainer> : <p className="py-16 text-center text-sm text-muted-foreground">Completed focus sessions will appear here.</p>}</CardContent></Card>
+    <Card><CardHeader><CardTitle>Mood and stress</CardTitle><CardDescription>Your recorded check-ins over the past month</CardDescription></CardHeader><CardContent>{data?.moodTrend.length ? <ResponsiveContainer width="100%" height={240}><AreaChart data={data.moodTrend.map((item) => ({ ...item, day: new Date(item.loggedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) }))}><CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" /><XAxis dataKey="day" fontSize={11} /><YAxis yAxisId="mood" domain={[0, 5]} /><YAxis yAxisId="stress" orientation="right" domain={[0, 100]} /><Tooltip /><Area yAxisId="mood" dataKey="mood" stroke="var(--color-primary)" fill="var(--color-primary)" fillOpacity={0.14} connectNulls /><Line yAxisId="stress" dataKey="stressLevel" stroke="var(--color-accent)" connectNulls /></AreaChart></ResponsiveContainer> : <p className="py-16 text-center text-sm text-muted-foreground">Check-ins will add mood and stress trends here.</p>}</CardContent></Card>
+    <Card><CardHeader><CardTitle>Personal observation</CardTitle></CardHeader><CardContent><p className="text-sm leading-6 text-muted-foreground">{data?.moodProductivityObservation || "Add mood check-ins and complete tasks to see how these trends move together."}</p></CardContent></Card></div>
+  </div>;
 }

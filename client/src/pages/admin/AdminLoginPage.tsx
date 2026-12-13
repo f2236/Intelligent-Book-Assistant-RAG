@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ShieldCheck, Mail, Lock } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +47,13 @@ export function AdminLoginPage() {
       />
 
       <div className="w-full max-w-sm">
+        <Link
+          to="/"
+          className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to home
+        </Link>
+
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <span className="grid h-12 w-12 place-items-center rounded-lg bg-gradient-brand shadow-lg shadow-primary/30">
             <ShieldCheck className="h-6 w-6 text-primary-foreground" />

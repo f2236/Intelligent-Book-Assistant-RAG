@@ -1,57 +1,18 @@
-import { FileBarChart, Download, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { FileBarChart, Download, Sparkles } from "lucide-react";
+import toast from "react-hot-toast";
 import { FeaturePageHeader } from "@/components/shared/FeaturePageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useComingSoon } from "@/store/comingSoonStore";
-import { cn } from "@/lib/utils";
+import { advancedApi } from "@/features/advanced/api";
 
-const REPORTS = [
-  { week: "Jul 14 – Jul 20", completion: 88, change: 6, tasks: 24, goals: 2 },
-  { week: "Jul 7 – Jul 13", completion: 82, change: -3, tasks: 21, goals: 1 },
-  { week: "Jun 30 – Jul 6", completion: 85, change: 9, tasks: 27, goals: 3 },
-  { week: "Jun 23 – Jun 29", completion: 76, change: -5, tasks: 18, goals: 1 },
-];
-
+type Report = { _id: string; weekStart: string; weekEnd: string; narrative: string; metrics: { tasksCompleted: number; completionRate: number; focusMinutes: number; moodEntries: number; averageMood?: number | null; overdueTasks: number } };
 export function WeeklyReportsPage() {
-  const openComingSoon = useComingSoon();
-
-  return (
-    <div className="space-y-6">
-      <FeaturePageHeader icon={FileBarChart} title="Weekly Reports" description="A recap of your productivity, delivered every Monday." />
-
-      <div className="space-y-3">
-        {REPORTS.map((r) => (
-          <Card key={r.week}>
-            <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-semibold">{r.week}</p>
-                <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span>{r.tasks} tasks completed</span>
-                  <span>·</span>
-                  <span>{r.goals} goal(s) progressed</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="text-right">
-                  <p className="text-lg font-bold">{r.completion}%</p>
-                  <Badge variant={r.change >= 0 ? "success" : "destructive"} className={cn("gap-1")}>
-                    {r.change >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                    {Math.abs(r.change)}%
-                  </Badge>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openComingSoon("Weekly Reports", { description: "PDF export is still in development.", eta: "Sprint 4" })}
-                >
-                  <Download className="h-3.5 w-3.5" /> PDF
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
+  const [reports, setReports] = useState<Report[]>([]); const [loading, setLoading] = useState(true); const [generating, setGenerating] = useState(false);
+  const reload = () => advancedApi.reports().then((items) => setReports(items as Report[]));
+  useEffect(() => { reload().catch(() => toast.error("Could not load reports.")).finally(() => setLoading(false)); }, []);
+  const generate = async () => { setGenerating(true); try { const report = await advancedApi.generateReport() as Report; setReports((items) => [report, ...items.filter((item) => item._id !== report._id)]); toast.success("Your last full week report is ready."); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not generate your report."); } finally { setGenerating(false); } };
+  const download = (report: Report) => { const lines = ["NeuroNest Weekly Report", `${new Date(report.weekStart).toLocaleDateString()} - ${new Date(report.weekEnd).toLocaleDateString()}`, "", report.narrative, "", `Tasks completed,${report.metrics.tasksCompleted}`, `Completion rate,${report.metrics.completionRate}%`, `Focus minutes,${report.metrics.focusMinutes}`, `Mood check-ins,${report.metrics.moodEntries}`, `Average mood,${report.metrics.averageMood ?? "No data"}`, `Overdue tasks,${report.metrics.overdueTasks}`]; const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" })); const link = document.createElement("a"); link.href = url; link.download = `neuronest-week-${report.weekStart.slice(0, 10)}.txt`; link.click(); URL.revokeObjectURL(url); };
+  return <div className="space-y-6"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><FeaturePageHeader icon={FileBarChart} title="Weekly Reports" description="Review a data-backed recap of your study activity and wellbeing." /><Button disabled={generating} onClick={() => void generate()}><Sparkles className="h-4 w-4" />{generating ? "Generating…" : "Generate last full week"}</Button></div>{loading ? <p className="text-sm text-muted-foreground">Loading reports…</p> : reports.length ? <div className="space-y-3">{reports.map((report) => <Card key={report._id}><CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-start sm:justify-between"><div className="space-y-3"><div><p className="font-semibold">{new Date(report.weekStart).toLocaleDateString(undefined, { month: "long", day: "numeric" })} – {new Date(report.weekEnd).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}</p><p className="mt-1 text-xs text-muted-foreground">{report.metrics.tasksCompleted} tasks completed · {report.metrics.focusMinutes} focus minutes · {report.metrics.moodEntries} check-ins</p></div><p className="max-w-3xl whitespace-pre-wrap text-sm leading-6">{report.narrative}</p><div className="flex flex-wrap gap-2"><Badge variant="outline">{report.metrics.completionRate}% completion</Badge><Badge variant="outline">Average mood {report.metrics.averageMood ?? "—"}</Badge><Badge variant="outline">{report.metrics.overdueTasks} overdue</Badge></div></div><Button variant="outline" size="sm" onClick={() => download(report)}><Download className="h-3.5 w-3.5" />Download</Button></CardContent></Card>)}</div> : <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">No reports yet. Generate the previous full week to create your first recap.</CardContent></Card>}</div>;
 }

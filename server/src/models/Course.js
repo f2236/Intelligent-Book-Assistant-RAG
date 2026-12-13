@@ -8,6 +8,7 @@ const courseSchema = new mongoose.Schema(
     section: { type: String, default: "" },
     room: { type: String, default: "" },
     courseState: { type: String, default: "ACTIVE" },
+    alternateLink: { type: String, default: "" },
     lastSyncedAt: { type: Date, default: null },
   },
   { timestamps: true }

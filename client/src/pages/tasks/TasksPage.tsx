@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { format, isPast, isToday } from "date-fns";
-import { Plus, Search, MoreVertical, Pencil, Trash2, CalendarDays } from "lucide-react";
-import { useTasks, useToggleCompleteTask, useDeleteTask } from "@/features/tasks/hooks";
+import { Plus, Search, MoreVertical, Pencil, Trash2, CalendarDays, ExternalLink, Target, Check } from "lucide-react";
+import { useTasks, useToggleCompleteTask, useDeleteTask, useCreateGoalFromTask } from "@/features/tasks/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PriorityBadge } from "@/components/shared/TaskBadges";
+import { SubmissionBadge } from "@/components/shared/ClassroomBadges";
 import { SkeletonList } from "@/components/shared/SkeletonBlock";
 import { TaskFormDialog } from "@/components/tasks/TaskFormDialog";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -35,6 +36,7 @@ export function TasksPage() {
   const { data: tasks, isLoading } = useTasks();
   const toggleComplete = useToggleCompleteTask();
   const deleteTask = useDeleteTask();
+  const addToGoals = useCreateGoalFromTask();
 
   const filtered = useMemo(() => {
     return (tasks || []).filter((task) => {
@@ -144,6 +146,21 @@ export function TasksPage() {
                       {task.source === "classroom" && <span className="text-primary">· Classroom</span>}
                     </div>
                   </div>
+                  {task.source === "classroom" && (
+                    <SubmissionBadge
+                      state={task.classroomSubmissionState}
+                      grade={task.classroomGrade}
+                      maxPoints={task.classroomMaxPoints}
+                      late={task.classroomLate}
+                    />
+                  )}
+                  {task.classroomLink && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                      <a href={task.classroomLink} target="_blank" rel="noreferrer" title="Open in Google Classroom">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  )}
                   <PriorityBadge priority={task.priority} />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -155,6 +172,15 @@ export function TasksPage() {
                       <DropdownMenuItem onClick={() => openEdit(task)}>
                         <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
                       </DropdownMenuItem>
+                      {task.linkedGoalId ? (
+                        <DropdownMenuItem disabled>
+                          <Check className="mr-1 h-3.5 w-3.5" /> Already in Goals
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onClick={() => addToGoals.mutate(task._id)}>
+                          <Target className="mr-1 h-3.5 w-3.5" /> Add to Goals
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
                         onClick={() => setDeletingTask(task)}

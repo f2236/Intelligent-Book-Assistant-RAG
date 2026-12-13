@@ -32,10 +32,14 @@ async function checkDueTasks() {
   }
 }
 
+export async function runTaskDueNotifications() {
+  return checkDueTasks();
+}
+
 export function scheduleTaskDueNotifications() {
   const expression = process.env.TASK_DUE_CRON || "*/30 * * * *";
   cron.schedule(expression, () => {
-    checkDueTasks().catch((err) => console.error("[Cron] Due-task notification check failed:", err.message));
+    runTaskDueNotifications().catch((err) => console.error("[Cron] Due-task notification check failed:", err.message));
   });
   console.log(`[Cron] Due-task notifications scheduled (${expression})`);
 }

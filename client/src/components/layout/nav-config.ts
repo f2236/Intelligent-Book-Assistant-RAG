@@ -47,21 +47,21 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Wellness & AI",
     items: [
-      { label: "AI Study Planner", to: "/ai-planner", icon: Wand2, functional: false },
-      { label: "Mood Tracker", to: "/mood-tracker", icon: Smile, functional: false },
-      { label: "Stress Tracker", to: "/stress-tracker", icon: Activity, functional: false },
-      { label: "AI Wellness", to: "/ai-wellness", icon: HeartPulse, functional: false },
-      { label: "AI Chatbot", to: "/chatbot", icon: MessageCircle, functional: false },
-      { label: "Study Recommendations", to: "/study-recommendations", icon: BookOpen, functional: false },
+      { label: "AI Study Planner", to: "/ai-planner", icon: Wand2, functional: true },
+      { label: "Mood Tracker", to: "/mood-tracker", icon: Smile, functional: true },
+      { label: "Stress Tracker", to: "/stress-tracker", icon: Activity, functional: true },
+      { label: "AI Wellness", to: "/ai-wellness", icon: HeartPulse, functional: true },
+      { label: "AI Chatbot", to: "/chatbot", icon: MessageCircle, functional: true },
+      { label: "Study Recommendations", to: "/study-recommendations", icon: BookOpen, functional: true },
     ],
   },
   {
     title: "Productivity",
     items: [
-      { label: "Pomodoro", to: "/pomodoro", icon: Timer, functional: false },
-      { label: "Analytics", to: "/analytics", icon: BarChart3, functional: false },
-      { label: "Weekly Reports", to: "/reports", icon: FileBarChart, functional: false },
-      { label: "Feedback", to: "/feedback", icon: MessageSquareHeart, functional: false },
+      { label: "Pomodoro", to: "/pomodoro", icon: Timer, functional: true },
+      { label: "Analytics", to: "/analytics", icon: BarChart3, functional: true },
+      { label: "Weekly Reports", to: "/reports", icon: FileBarChart, functional: true },
+      { label: "Feedback", to: "/feedback", icon: MessageSquareHeart, functional: true },
     ],
   },
   {

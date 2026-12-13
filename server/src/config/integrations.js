@@ -5,6 +5,7 @@
  * silently failing when a key is missing.
  */
 export function getIntegrationStatus() {
+  const groq = Boolean(process.env.GROQ_API_KEY);
   const google = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const classroom = google; // Classroom reuses the same Google OAuth client.
   const cloudinary = Boolean(
@@ -17,6 +18,7 @@ export function getIntegrationStatus() {
     classroom: { configured: classroom, label: "Google Classroom" },
     cloudinary: { configured: cloudinary, label: "Avatar uploads (Cloudinary)" },
     email: { configured: email, label: "Transactional email" },
+    ai: { configured: groq, label: `AI assistant (${process.env.GROQ_MODEL || "configured model"})` },
   };
 }
 

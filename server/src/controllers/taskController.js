@@ -1,5 +1,6 @@
 import asyncHandler from "express-async-handler";
 import Task from "../models/Task.js";
+import Goal from "../models/Goal.js";
 import Notification from "../models/Notification.js";
 import { ApiError } from "../utils/ApiError.js";
 
@@ -78,6 +79,44 @@ export const completeTask = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, data: { task } });
+});
+
+/**
+ * Promotes a task into a tracked Goal — useful for turning a big assignment
+ * (especially one synced from Classroom) into something with milestones and
+ * progress, rather than just a single checkbox. One goal per task; calling
+ * this again on an already-linked task just returns the existing goal.
+ */
+export const createGoalFromTask = asyncHandler(async (req, res) => {
+  const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
+  if (!task) throw ApiError.notFound("Task not found");
+
+  if (task.linkedGoalId) {
+    const existingGoal = await Goal.findOne({ _id: task.linkedGoalId, user: req.user._id });
+    if (existingGoal) return res.json({ success: true, data: { goal: existingGoal }, message: "Already added to Goals" });
+  }
+
+  const descriptionParts = [];
+  if (task.description) descriptionParts.push(task.description);
+  if (task.source === "classroom") {
+    descriptionParts.push(`Imported from Google Classroom${task.classroomCourseName ? ` (${task.classroomCourseName})` : ""}.`);
+    if (task.classroomLink) descriptionParts.push(task.classroomLink);
+  }
+
+  const goal = await Goal.create({
+    user: req.user._id,
+    title: task.title,
+    description: descriptionParts.join(" "),
+    category: task.subject || "Academic",
+    targetDate: task.dueDate,
+    progress: task.status === "done" ? 100 : 0,
+    status: task.status === "done" ? "completed" : "active",
+  });
+
+  task.linkedGoalId = goal._id;
+  await task.save();
+
+  res.status(201).json({ success: true, data: { goal } });
 });
 
 export const deleteTask = asyncHandler(async (req, res) => {

@@ -13,6 +13,7 @@ router.post("/", createTaskValidator, validateRequest, taskController.createTask
 router.get("/:id", taskController.getTask);
 router.patch("/:id", updateTaskValidator, validateRequest, taskController.updateTask);
 router.patch("/:id/complete", taskController.completeTask);
+router.post("/:id/create-goal", taskController.createGoalFromTask);
 router.delete("/:id", taskController.deleteTask);
 
 export default router;

@@ -49,6 +49,19 @@ export function useToggleCompleteTask() {
   });
 }
 
+export function useCreateGoalFromTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => tasksApi.createGoalFromTask(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
+      toast.success("Added to Goals");
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err, "Could not add to Goals")),
+  });
+}
+
 export function useDeleteTask() {
   const queryClient = useQueryClient();
   return useMutation({

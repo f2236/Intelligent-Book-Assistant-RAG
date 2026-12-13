@@ -1,37 +1,53 @@
 import dns from "node:dns";
 import mongoose from "mongoose";
 
-// mongodb+srv:// URIs (Atlas) resolve their real hosts via DNS SRV/TXT records.
-// Some networks/sandboxes block those record types on the default resolver
-// while regular A/AAAA lookups work fine. Pointing Node at a public resolver
-// avoids spurious "querySrv ECONNREFUSED" failures without changing the URI.
-if (process.env.DNS_SERVERS) {
-  dns.setServers(process.env.DNS_SERVERS.split(",").map((s) => s.trim()));
+// Use these only on networks where the OS resolver cannot resolve Atlas SRV/TXT records.
+if (process.env.DNS_SERVERS && process.env.DNS_OVER_HTTPS !== "true") {
+  dns.setServers(process.env.DNS_SERVERS.split(",").map((server) => server.trim()));
 }
 
-export async function connectDB() {
-  const uri = process.env.MONGODB_URI;
+const MAX_ATTEMPTS = 6;
+const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000, 30000];
+let connectionPromise = null;
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function connectWithRetry() {
+  const uri = process.env.MONGODB_URI;
   if (!uri || uri.includes("<username>")) {
-    console.error(
-      "\n[MongoDB] MONGODB_URI is not set (or still has placeholder values) in server/.env.\n" +
-        "Create a MongoDB Atlas cluster, then copy the connection string into MONGODB_URI.\n" +
-        "See server/.env.example for the exact format.\n"
-    );
-    process.exit(1);
+    throw new Error("MONGODB_URI is missing or still contains placeholder values.");
   }
 
   mongoose.set("strictQuery", true);
-
-  try {
-    await mongoose.connect(uri);
-    console.log(`[MongoDB] Connected: ${mongoose.connection.host}/${mongoose.connection.name}`);
-  } catch (err) {
-    console.error("[MongoDB] Connection failed:", err.message);
-    process.exit(1);
+  // Serverless requests should fail promptly and be retried on a later request.
+  const maxAttempts = process.env.VERCEL ? 1 : MAX_ATTEMPTS;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await mongoose.connect(uri, { maxPoolSize: 5, serverSelectionTimeoutMS: 10000 });
+      console.log(`[MongoDB] Connected: ${mongoose.connection.host}/${mongoose.connection.name}`);
+      return mongoose;
+    } catch (error) {
+      console.error(`[MongoDB] Connection attempt ${attempt}/${maxAttempts} failed: ${error.message}`);
+      if (attempt === maxAttempts) throw error;
+      await sleep(RETRY_DELAYS_MS[attempt - 1]);
+    }
   }
-
-  mongoose.connection.on("disconnected", () => {
-    console.warn("[MongoDB] Disconnected");
-  });
 }
+
+export function connectDB() {
+  if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose);
+  if (!connectionPromise) {
+    connectionPromise = connectWithRetry().catch((error) => {
+      connectionPromise = null;
+      throw error;
+    });
+  }
+  return connectionPromise;
+}
+
+mongoose.connection.on("disconnected", () => {
+  connectionPromise = null;
+  console.warn("[MongoDB] Disconnected");
+});

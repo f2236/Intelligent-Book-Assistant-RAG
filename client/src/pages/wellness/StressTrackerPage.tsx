@@ -1,83 +1,31 @@
-import { useState } from "react";
-import { Activity, AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Activity, AlertTriangle, Brain, Heart, Wind } from "lucide-react";
 import { RadialBarChart, RadialBar, ResponsiveContainer, PolarAngleAxis } from "recharts";
+import toast from "react-hot-toast";
 import { FeaturePageHeader } from "@/components/shared/FeaturePageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useComingSoon } from "@/store/comingSoonStore";
+import { Textarea } from "@/components/ui/textarea";
+import { advancedApi } from "@/features/advanced/api";
 
 const FACTORS = ["Upcoming exams", "Assignment deadlines", "Sleep quality", "Social life", "Financial stress", "Extracurriculars"];
-
 export function StressTrackerPage() {
-  const [level, setLevel] = useState(45);
-  const [checked, setChecked] = useState<string[]>([]);
-  const openComingSoon = useComingSoon();
-
+  const [level, setLevel] = useState(45); const [checked, setChecked] = useState<string[]>([]); const [note, setNote] = useState(""); const [saving, setSaving] = useState(false); const [insight, setInsight] = useState<{ stressScore: number; stressLevel: string; lowMoodStreak: number; semantic?: { latest?: { emotions?: Array<{ label: string }> } } } | null>(null);
+  const [resetRunning, setResetRunning] = useState(false); const [resetDone, setResetDone] = useState(false); const [resetSeconds, setResetSeconds] = useState(0); const [afterLevel, setAfterLevel] = useState(25); const [resetSaving, setResetSaving] = useState(false); const [resetStats, setResetStats] = useState<{ count: number; averageDrop: number } | null>(null);
+  useEffect(() => { advancedApi.wellnessInsights().then((value) => { const data = value as { stressScore: number; stressLevel: string; latestCheckIn?: { stressLevel: number | null; factors: string[] }; lowMoodStreak: number; semantic?: { latest?: { emotions?: Array<{ label: string }> } } }; setInsight(data); if (data.latestCheckIn?.stressLevel !== null && data.latestCheckIn?.stressLevel !== undefined) { setLevel(data.latestCheckIn.stressLevel); setAfterLevel(data.latestCheckIn.stressLevel); } setChecked(data.latestCheckIn?.factors || []); }).catch(() => toast.error("Could not load your wellness check-in.")); advancedApi.resetHistory().then((resets) => { if (resets.length) setResetStats({ count: resets.length, averageDrop: Math.round(resets.reduce((sum, item) => sum + item.beforeStress - item.afterStress, 0) / resets.length) }); }).catch(() => undefined); }, []);
+  useEffect(() => { if (!resetRunning) return; const timer = window.setInterval(() => setResetSeconds((current) => { if (current + 1 >= 60) { window.clearInterval(timer); setResetRunning(false); setResetDone(true); return 60; } return current + 1; }), 1000); return () => window.clearInterval(timer); }, [resetRunning]);
+  const theme = insight?.semantic?.latest?.emotions?.[0]?.label || "general";
+  const strategy = theme === "overwhelm" || theme === "frustration" ? "task-shrink" : theme === "fatigue" ? "brain-dump" : "breathing";
+  const resetCopy = strategy === "task-shrink" ? { title: "Make the mountain smaller", description: "Name one thing you can postpone. Pick a single next action that takes five minutes or less.", icon: Brain } : strategy === "brain-dump" ? { title: "Unload your mental tabs", description: "For one minute, write every thought competing for attention. No sorting and no fixing yet.", icon: Heart } : { title: "60-second exhale reset", description: "Follow the orb: breathe in gently for 4, then let the exhale last for 6. Repeat at your own pace.", icon: Wind };
+  const completeReset = async () => { setResetSaving(true); try { const saved = await advancedApi.logReset({ strategy, beforeStress: level, afterStress: afterLevel, durationSeconds: Math.max(1, resetSeconds), semanticTheme: theme }); setResetStats((current) => ({ count: (current?.count || 0) + 1, averageDrop: Math.round((((current?.averageDrop || 0) * (current?.count || 0)) + saved.beforeStress - saved.afterStress) / ((current?.count || 0) + 1)) })); setLevel(afterLevel); setInsight((current) => current ? { ...current, stressScore: Math.round((current.stressScore + afterLevel) / 2) } : current); setResetDone(false); setResetSeconds(0); toast.success("Reset saved. Your reflection helps personalize the next one."); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save reset."); } finally { setResetSaving(false); } };
+  const save = async () => { setSaving(true); try { const result = await advancedApi.checkIn({ stressLevel: level, factors: checked, note }); setInsight((old) => old ? { ...old, stressScore: result.stressScore, stressLevel: result.stressLevel } : null); toast.success("Stress check-in saved."); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save your check-in."); } finally { setSaving(false); } };
   const gaugeData = [{ name: "stress", value: level, fill: "var(--color-primary)" }];
-
-  return (
-    <div className="space-y-6">
-      <FeaturePageHeader
-        icon={Activity}
-        title="Stress Tracker"
-        description="Check in on your stress levels and the factors driving them."
-      />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Current stress level</CardTitle>
-            <CardDescription>Drag to log — sample gauge, not yet saved.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center">
-            <ResponsiveContainer width="100%" height={200}>
-              <RadialBarChart innerRadius="70%" outerRadius="100%" data={gaugeData} startAngle={180} endAngle={0}>
-                <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-                <RadialBar dataKey="value" background={{ fill: "var(--color-muted)" }} cornerRadius={12} />
-              </RadialBarChart>
-            </ResponsiveContainer>
-            <p className="-mt-16 text-3xl font-bold text-gradient">{level}</p>
-            <p className="text-xs text-muted-foreground">out of 100</p>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={level}
-              onChange={(e) => setLevel(Number(e.target.value))}
-              className="mt-8 w-full accent-primary"
-            />
-            <Button
-              className="mt-6 w-full"
-              onClick={() => openComingSoon("Stress Tracker", { description: "Stress history and insights are still in development.", eta: "Sprint 3" })}
-            >
-              Log stress level
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-warning" /> What's contributing?
-            </CardTitle>
-            <CardDescription>Select all that apply</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {FACTORS.map((factor) => (
-              <label key={factor} className="flex items-center gap-3 rounded-xl glass p-3">
-                <Checkbox
-                  checked={checked.includes(factor)}
-                  onCheckedChange={(v) =>
-                    setChecked((prev) => (v ? [...prev, factor] : prev.filter((f) => f !== factor)))
-                  }
-                />
-                <span className="text-sm">{factor}</span>
-              </label>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+  return <div className="space-y-6"><FeaturePageHeader icon={Activity} title="Stress Tracker" description="Record stress and the factors affecting you. Patterns help you decide when to adjust your workload." />
+    {(insight?.lowMoodStreak ?? 0) >= 3 && <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">Your recent check-ins show several low-mood days. Consider taking a manageable next step and reaching out to someone you trust.</div>}
+    <Card className="relative overflow-hidden border-primary/25 bg-gradient-to-br from-indigo-500/10 via-primary/5 to-cyan-400/10"><div className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full bg-primary/10 blur-3xl" /><CardHeader><CardTitle className="flex items-center gap-2"><span className="text-primary">✦</span> NeuroNest Reset Studio</CardTitle><CardDescription>A tiny personalized reset: mood signal → calming action → your own before/after reflection. Suggested for <strong className="capitalize">{theme}</strong>.</CardDescription></CardHeader><CardContent className="grid items-center gap-6 md:grid-cols-[1fr_auto]">{strategy === "breathing" ? <div className="flex items-center gap-5"><div className={`relative grid h-28 w-28 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/30 to-cyan-400/30 shadow-[0_0_55px_-12px_hsl(var(--primary)/0.8)] transition-transform duration-[4000ms] ${resetRunning ? "scale-110" : "scale-100"}`}><div className="absolute inset-2 rounded-full border border-primary/30" /><Wind className="h-8 w-8 text-primary" /></div><div><h3 className="font-semibold">{resetCopy.title}</h3><p className="mt-1 text-sm text-muted-foreground">{resetCopy.description}</p><p className="mt-2 text-xs text-muted-foreground">{resetRunning ? `Reset in progress · ${60 - resetSeconds}s remaining` : resetDone ? "One minute complete. Notice how you feel now." : "A short pause can create room for your next choice."}</p></div></div> : <div className="flex items-start gap-4"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><resetCopy.icon className="h-6 w-6" /></div><div><h3 className="font-semibold">{resetCopy.title}</h3><p className="mt-1 text-sm text-muted-foreground">{resetCopy.description}</p><p className="mt-2 text-xs text-muted-foreground">{resetRunning ? `Take this minute for yourself · ${60 - resetSeconds}s` : resetDone ? "Pause complete. Notice how you feel now." : "A short pause can create room for your next choice."}</p></div></div>}
+      <div className="flex flex-col gap-3 md:min-w-48">{!resetRunning && !resetDone && <Button onClick={() => { setResetSeconds(0); setResetRunning(true); }}><Wind className="mr-2 h-4 w-4" />Start 60-second reset</Button>}{resetRunning && <Button variant="outline" onClick={() => { setResetRunning(false); setResetDone(true); }}>Finish early</Button>}{resetDone && <><label className="text-xs text-muted-foreground">Stress after reset: {afterLevel}/100<input aria-label="Stress after reset" className="mt-2 w-full accent-primary" type="range" min={0} max={100} value={afterLevel} onChange={(event) => setAfterLevel(Number(event.target.value))} /></label><Button disabled={resetSaving} onClick={() => void completeReset()}>{resetSaving ? "Saving…" : "Save my reflection"}</Button></>}{resetStats && <p className="text-center text-xs text-muted-foreground">{resetStats.count} resets logged · {resetStats.averageDrop >= 0 ? `${resetStats.averageDrop} point average drop` : `${Math.abs(resetStats.averageDrop)} point average rise`}</p>}</div></CardContent></Card>
+    <div className="grid gap-6 lg:grid-cols-2"><Card><CardHeader><CardTitle>Self-reported stress</CardTitle><CardDescription>Choose a level from 0 (none) to 100 (very high).</CardDescription></CardHeader><CardContent className="flex flex-col items-center"><ResponsiveContainer width="100%" height={200}><RadialBarChart innerRadius="70%" outerRadius="100%" data={gaugeData} startAngle={180} endAngle={0}><PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} /><RadialBar dataKey="value" background={{ fill: "var(--color-muted)" }} cornerRadius={12} /></RadialBarChart></ResponsiveContainer><p className="-mt-16 text-3xl font-bold text-gradient">{level}</p><p className="text-xs text-muted-foreground">out of 100</p><input aria-label="Stress level" type="range" min={0} max={100} value={level} onChange={(event) => setLevel(Number(event.target.value))} className="mt-8 w-full accent-primary" /><Textarea className="mt-5" maxLength={1000} placeholder="Optional note..." value={note} onChange={(event) => setNote(event.target.value)} /><Button className="mt-5 w-full" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save stress check-in"}</Button></CardContent></Card>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" />What's contributing?</CardTitle><CardDescription>Choose any factors that apply today.</CardDescription></CardHeader><CardContent className="space-y-3">{FACTORS.map((factor) => <label key={factor} className="flex items-center gap-3 rounded-xl glass p-3"><Checkbox checked={checked.includes(factor)} onCheckedChange={(value) => setChecked((prev) => value ? [...new Set([...prev, factor])] : prev.filter((item) => item !== factor))} /><span className="text-sm">{factor}</span></label>)}{insight && <p className="pt-3 text-sm text-muted-foreground">Combined indicator: {insight.stressScore}/100 ({insight.stressLevel}). This is a planning signal, not a clinical assessment.</p>}</CardContent></Card></div>
+  </div>;
 }

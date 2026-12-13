@@ -7,6 +7,7 @@ import passport from "./config/passport.js";
 import routes from "./routes/index.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
+import { connectDB } from "./config/db.js";
 
 const app = express();
 
@@ -28,7 +29,14 @@ if (process.env.NODE_ENV !== "test") {
   app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 }
 
-app.use("/api", apiLimiter, routes);
+app.use("/api", apiLimiter, async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+}, routes);
 
 app.use(notFound);
 app.use(errorHandler);

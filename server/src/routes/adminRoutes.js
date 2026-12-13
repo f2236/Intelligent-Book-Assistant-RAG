@@ -10,6 +10,7 @@ const router = Router();
 router.use(authenticate, authorize("admin"));
 
 router.get("/students", adminController.listStudents);
+router.get("/feedback", adminController.listFeedback);
 router.patch("/students/:id/status", setStudentActiveValidator, validateRequest, adminController.setStudentActive);
 router.patch("/students/:id/verify-email", adminController.verifyStudentEmail);
 router.post("/students/:id/reset-password", adminController.resetStudentPassword);

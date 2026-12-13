@@ -37,6 +37,7 @@ export interface Student {
 export type TaskPriority = "low" | "medium" | "high";
 export type TaskStatus = "todo" | "in-progress" | "done";
 export type TaskSource = "manual" | "classroom";
+export type ClassroomSubmissionState = "not_submitted" | "turned_in" | "returned" | "graded" | "unknown";
 
 export interface Task {
   _id: string;
@@ -50,7 +51,13 @@ export interface Task {
   source: TaskSource;
   classroomAssignmentId: string | null;
   classroomCourseName: string;
+  classroomLink: string;
+  classroomMaxPoints: number | null;
+  classroomSubmissionState: ClassroomSubmissionState;
+  classroomGrade: number | null;
+  classroomLate: boolean;
   completedAt: string | null;
+  linkedGoalId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -97,6 +104,7 @@ export interface Course {
   section: string;
   room: string;
   courseState: string;
+  alternateLink: string;
   lastSyncedAt: string | null;
 }
 
@@ -115,6 +123,7 @@ export interface IntegrationStatus {
   classroom: boolean;
   cloudinary: boolean;
   email: boolean;
+  ai: boolean;
 }
 
 export interface ApiSuccess<T> {

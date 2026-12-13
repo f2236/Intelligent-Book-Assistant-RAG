@@ -1,12 +1,19 @@
 import "dotenv/config";
-import app from "./src/app.js";
-import { connectDB } from "./src/config/db.js";
-import { logIntegrationStatus } from "./src/config/integrations.js";
-import { startJobs } from "./src/jobs/index.js";
 
 const PORT = process.env.PORT || 5000;
 
 async function bootstrap() {
+  if (process.env.DNS_OVER_HTTPS === "true") {
+    await import("./src/config/dnsOverHttps.js");
+  }
+
+  const [{ default: app }, { connectDB }, { logIntegrationStatus }, { startJobs }] = await Promise.all([
+    import("./src/app.js"),
+    import("./src/config/db.js"),
+    import("./src/config/integrations.js"),
+    import("./src/jobs/index.js"),
+  ]);
+
   await connectDB();
   logIntegrationStatus();
   startJobs();

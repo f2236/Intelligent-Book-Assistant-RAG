@@ -1,4 +1,6 @@
-import { ShieldCheck, Users, UserCheck, UserX, CheckSquare } from "lucide-react";
+import { ShieldCheck, Users, UserCheck, UserX, CheckSquare, MessageSquareHeart } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import type { LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +45,7 @@ function AdminStat({
 
 export function AdminPage() {
   const { data: students } = useStudents();
+  const { data: feedback } = useQuery({ queryKey: ["admin", "feedback"], queryFn: async () => (await api.get<{ data: { feedback: Array<{ _id: string; category: string; rating: number | null; message: string; status: string; createdAt: string; user?: { name: string; email: string } }> } }>("/admin/feedback")).data.data.feedback });
 
   const totalStudents = students?.length || 0;
   const activeStudents = (students || []).filter((s) => s.isActive).length;
@@ -77,6 +80,11 @@ export function AdminPage() {
       </div>
 
       <StudentsTable />
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2"><MessageSquareHeart className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">Student feedback</h2></div>
+        {!feedback?.length ? <p className="text-sm text-muted-foreground">No feedback submissions yet.</p> : feedback.map((item) => <Card key={item._id}><CardContent className="space-y-2 pt-5"><div className="flex flex-wrap items-center justify-between gap-2"><div className="text-sm font-medium">{item.category} {item.rating ? `· ${item.rating}/5` : ""}</div><span className="text-xs text-muted-foreground">{item.user?.name || "Student"} · {new Date(item.createdAt).toLocaleDateString()} · {item.status}</span></div><p className="whitespace-pre-wrap text-sm">{item.message}</p></CardContent></Card>)}
+      </section>
     </div>
   );
 }

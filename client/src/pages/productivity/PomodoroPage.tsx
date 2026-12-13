@@ -1,86 +1,27 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Timer, Play, Pause, RotateCcw, Settings2 } from "lucide-react";
+import toast from "react-hot-toast";
 import { FeaturePageHeader } from "@/components/shared/FeaturePageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useComingSoon } from "@/store/comingSoonStore";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { advancedApi } from "@/features/advanced/api";
+import { listTasks } from "@/features/tasks/api";
+import type { Task } from "@/types";
 
-const SESSIONS = [
-  { label: "Focus", minutes: 25 },
-  { label: "Short break", minutes: 5 },
-  { label: "Long break", minutes: 15 },
-];
-
+type Mode = "Focus" | "Short break" | "Long break";
 export function PomodoroPage() {
-  const [mode, setMode] = useState("Focus");
-  const openComingSoon = useComingSoon();
-  const current = SESSIONS.find((s) => s.label === mode)!;
-  const circumference = 2 * Math.PI * 120;
-
-  const triggerComingSoon = () =>
-    openComingSoon("Pomodoro Timer", { description: "Focus session tracking is still in development.", eta: "Sprint 4" });
-
-  return (
-    <div className="space-y-6">
-      <FeaturePageHeader icon={Timer} title="Pomodoro" description="Structured focus sessions with short, restorative breaks." />
-
-      <Card>
-        <CardContent className="flex flex-col items-center gap-6 py-10">
-          <Tabs value={mode} onValueChange={setMode}>
-            <TabsList>
-              {SESSIONS.map((s) => (
-                <TabsTrigger key={s.label} value={s.label}>
-                  {s.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-
-          <div className="relative grid h-64 w-64 place-items-center">
-            <svg className="absolute inset-0 -rotate-90" viewBox="0 0 260 260">
-              <circle cx="130" cy="130" r="120" fill="none" stroke="var(--color-muted)" strokeWidth="10" />
-              <circle
-                cx="130"
-                cy="130"
-                r="120"
-                fill="none"
-                stroke="var(--color-primary)"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={circumference * 0.28}
-              />
-            </svg>
-            <div className="text-center">
-              <p className="text-5xl font-bold tabular-nums">{String(current.minutes).padStart(2, "0")}:00</p>
-              <p className="mt-1 text-sm text-muted-foreground">{mode} session</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button size="lg" onClick={triggerComingSoon}>
-              <Play className="h-4 w-4" /> Start
-            </Button>
-            <Button size="icon" variant="outline" onClick={triggerComingSoon}>
-              <Pause className="h-4 w-4" />
-            </Button>
-            <Button size="icon" variant="outline" onClick={triggerComingSoon}>
-              <RotateCcw className="h-4 w-4" />
-            </Button>
-            <Button size="icon" variant="ghost" onClick={triggerComingSoon}>
-              <Settings2 className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <div className="flex gap-2">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <span key={i} className="h-2 w-2 rounded-full bg-muted" />
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">0 of 4 sessions completed today</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const [mode, setMode] = useState<Mode>("Focus"); const [durations, setDurations] = useState({ Focus: 25, "Short break": 5, "Long break": 15 }); const [remaining, setRemaining] = useState(1500); const [running, setRunning] = useState(false); const [taskId, setTaskId] = useState("none"); const [tasks, setTasks] = useState<Task[]>([]); const [today, setToday] = useState({ todayMinutes: 0, todaySessions: 0 }); const [cycles, setCycles] = useState(0); const audioRef = useRef<AudioContext | null>(null); const deadlineRef = useRef(0);
+  useEffect(() => { listTasks().then(setTasks).catch(() => {}); advancedApi.focusSummary().then(setToday).catch(() => {}); }, []);
+  useEffect(() => { if (running) { deadlineRef.current = Date.now() + remaining * 1000; const timer = window.setInterval(() => { const next = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000)); setRemaining(next); if (next === 0) setRunning(false); }, 250); return () => window.clearInterval(timer); } }, [running]);
+  useEffect(() => { if (!running && remaining === 0) { void completeSession(); } }, [remaining, running]);
+  const configuredSeconds = durations[mode] * 60; const circumference = 2 * Math.PI * 120; const offset = circumference * (1 - remaining / configuredSeconds); const formatted = useMemo(() => `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`, [remaining]);
+  const notify = () => { try { const context = audioRef.current || new AudioContext(); audioRef.current = context; const oscillator = context.createOscillator(); const gain = context.createGain(); oscillator.frequency.value = 880; gain.gain.value = 0.12; oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + 0.35); } catch { /* Browser audio may be unavailable. */ } };
+  const completeSession = async () => { notify(); if (mode === "Focus") { const completedCycles = cycles + 1; setCycles(completedCycles); const task = tasks.find((item) => item._id === taskId); try { await advancedApi.logFocus({ minutes: durations.Focus, cycles: 1, ...(task ? { taskId: task._id } : {}) }); setToday((current) => ({ todayMinutes: current.todayMinutes + durations.Focus, todaySessions: current.todaySessions + 1 })); } catch (error) { toast.error(error instanceof Error ? error.message : "Focus session could not be saved."); } setMode(completedCycles % 4 === 0 ? "Long break" : "Short break"); setRemaining((completedCycles % 4 === 0 ? durations["Long break"] : durations["Short break"]) * 60); } else { setMode("Focus"); setRemaining(durations.Focus * 60); } };
+  const changeMode = (next: string) => { const value = next as Mode; setRunning(false); setMode(value); setRemaining(durations[value] * 60); };
+  const saveDurations = () => { const clean = { Focus: Math.max(1, Math.min(120, durations.Focus)), "Short break": Math.max(1, Math.min(30, durations["Short break"])), "Long break": Math.max(1, Math.min(60, durations["Long break"])) }; setDurations(clean); setRemaining(clean[mode] * 60); setRunning(false); toast.success("Timer durations updated."); };
+  return <div className="space-y-6"><FeaturePageHeader icon={Timer} title="Pomodoro" description="Focus in timed sessions, take restorative breaks, and track completed work." /><div className="grid gap-6 lg:grid-cols-[1fr_320px]"><Card><CardContent className="flex flex-col items-center gap-6 py-10"><Tabs value={mode} onValueChange={changeMode}><TabsList>{(["Focus", "Short break", "Long break"] as Mode[]).map((item) => <TabsTrigger key={item} value={item}>{item}</TabsTrigger>)}</TabsList></Tabs><div className="relative grid h-64 w-64 place-items-center"><svg className="absolute inset-0 -rotate-90" viewBox="0 0 260 260"><circle cx="130" cy="130" r="120" fill="none" stroke="var(--color-muted)" strokeWidth="10" /><circle cx="130" cy="130" r="120" fill="none" stroke="var(--color-primary)" strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} className="transition-[stroke-dashoffset] duration-300" /></svg><div className="text-center"><p className="text-5xl font-bold tabular-nums">{formatted}</p><p className="mt-1 text-sm text-muted-foreground">{mode} session</p></div></div><div className="w-full max-w-sm"><Label htmlFor="focus-task">Focus task</Label><Select value={taskId} onValueChange={setTaskId}><SelectTrigger id="focus-task" className="mt-2"><SelectValue placeholder="Choose a task (optional)" /></SelectTrigger><SelectContent><SelectItem value="none">Independent study</SelectItem>{tasks.filter((task) => task.status !== "done").map((task) => <SelectItem key={task._id} value={task._id}>{task.title}</SelectItem>)}</SelectContent></Select></div><div className="flex items-center gap-3"><Button size="lg" onClick={() => setRunning((value) => !value)}>{running ? <><Pause className="h-4 w-4" />Pause</> : <><Play className="h-4 w-4" />Start</>}</Button><Button size="icon" variant="outline" aria-label="Reset timer" onClick={() => { setRunning(false); setRemaining(durations[mode] * 60); }}><RotateCcw className="h-4 w-4" /></Button></div><p className="text-xs text-muted-foreground">{cycles % 4} of 4 focus sessions toward a long break</p></CardContent></Card><Card><CardContent className="space-y-5 pt-6"><div className="flex items-center gap-2 font-semibold"><Settings2 className="h-4 w-4 text-primary" />Session lengths</div>{(["Focus", "Short break", "Long break"] as Mode[]).map((item) => <div key={item} className="space-y-2"><Label htmlFor={`duration-${item}`}>{item} (minutes)</Label><Input id={`duration-${item}`} type="number" min={1} max={120} value={durations[item]} onChange={(event) => setDurations((value) => ({ ...value, [item]: Number(event.target.value) }))} /></div>)}<Button variant="outline" className="w-full" onClick={saveDurations}>Save timer settings</Button><div className="border-t pt-4"><p className="text-sm text-muted-foreground">Focus logged today</p><p className="mt-1 text-2xl font-semibold">{Math.floor(today.todayMinutes / 60)}h {today.todayMinutes % 60}m</p><p className="text-xs text-muted-foreground">{today.todaySessions} completed sessions</p></div></CardContent></Card></div></div>;
 }

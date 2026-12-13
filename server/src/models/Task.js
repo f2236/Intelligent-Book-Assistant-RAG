@@ -12,8 +12,18 @@ const taskSchema = new mongoose.Schema(
     source: { type: String, enum: ["manual", "classroom"], default: "manual" },
     classroomAssignmentId: { type: String, default: null, index: true },
     classroomCourseName: { type: String, default: "" },
+    classroomLink: { type: String, default: "" },
+    classroomMaxPoints: { type: Number, default: null },
+    classroomSubmissionState: {
+      type: String,
+      enum: ["not_submitted", "turned_in", "returned", "graded", "unknown"],
+      default: "unknown",
+    },
+    classroomGrade: { type: Number, default: null },
+    classroomLate: { type: Boolean, default: false },
     completedAt: { type: Date, default: null },
     dueReminderSentAt: { type: Date, default: null },
+    linkedGoalId: { type: mongoose.Schema.Types.ObjectId, ref: "Goal", default: null },
   },
   { timestamps: true }
 );

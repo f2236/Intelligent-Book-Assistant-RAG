@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import Task from "../models/Task.js";
 import Goal from "../models/Goal.js";
+import Feedback from "../models/Feedback.js";
 import { ApiError } from "../utils/ApiError.js";
 import { revokeAllSessions } from "../services/tokenService.js";
 import { cascadeDeleteUser } from "../services/accountService.js";
@@ -116,4 +117,9 @@ export const deleteStudent = asyncHandler(async (req, res) => {
   await cascadeDeleteUser(student._id);
 
   res.json({ success: true, message: "Student account deleted" });
+});
+
+export const listFeedback = asyncHandler(async (_req, res) => {
+  const feedback = await Feedback.find().populate("user", "name email").sort({ createdAt: -1 }).limit(200).lean();
+  res.json({ success: true, data: { feedback } });
 });

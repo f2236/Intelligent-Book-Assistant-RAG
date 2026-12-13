@@ -10,6 +10,7 @@ export const getIntegrations = asyncHandler(async (_req, res) => {
       classroom: status.classroom.configured,
       cloudinary: status.cloudinary.configured,
       email: status.email.configured,
+      ai: status.ai.configured,
     },
   });
 });

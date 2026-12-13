@@ -1,105 +1,31 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Smile, Flame, TrendingUp } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from "recharts";
+import toast from "react-hot-toast";
 import { FeaturePageHeader } from "@/components/shared/FeaturePageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/dashboard/StatCard";
-import { useComingSoon } from "@/store/comingSoonStore";
+import { Textarea } from "@/components/ui/textarea";
+import { advancedApi, type MoodEntry } from "@/features/advanced/api";
 import { cn } from "@/lib/utils";
 
-const MOODS = [
-  { emoji: "😞", label: "Low", value: 1 },
-  { emoji: "😕", label: "Meh", value: 2 },
-  { emoji: "🙂", label: "Okay", value: 3 },
-  { emoji: "😄", label: "Good", value: 4 },
-  { emoji: "🤩", label: "Great", value: 5 },
-];
-
-const HISTORY = [
-  { day: "Mon", mood: 3 },
-  { day: "Tue", mood: 4 },
-  { day: "Wed", mood: 2 },
-  { day: "Thu", mood: 3 },
-  { day: "Fri", mood: 4 },
-  { day: "Sat", mood: 5 },
-  { day: "Sun", mood: 4 },
-];
-
+const MOODS = [{ emoji: "😞", label: "Low", value: 1 }, { emoji: "😕", label: "Meh", value: 2 }, { emoji: "🙂", label: "Okay", value: 3 }, { emoji: "😄", label: "Good", value: 4 }, { emoji: "🤩", label: "Great", value: 5 }];
 export function MoodTrackerPage() {
   const [selected, setSelected] = useState<number | null>(null);
-  const openComingSoon = useComingSoon();
-
-  return (
-    <div className="space-y-6">
-      <FeaturePageHeader
-        icon={Smile}
-        title="Mood Tracker"
-        description="Log how you're feeling and spot patterns before burnout hits."
-      />
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard icon={Flame} label="Current streak" value="6 days" accent="accent" />
-        <StatCard icon={TrendingUp} label="Weekly average" value="3.6 / 5" accent="success" />
-        <StatCard icon={Smile} label="Entries logged" value="42" accent="primary" />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>How are you feeling today?</CardTitle>
-          <CardDescription>Sample UI — logging will save to your wellness history once live.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap justify-center gap-3 py-4">
-            {MOODS.map((mood) => (
-              <button
-                key={mood.value}
-                onClick={() => setSelected(mood.value)}
-                className={cn(
-                  "flex w-20 flex-col items-center gap-2 rounded-2xl border border-transparent p-4 transition-all hover:-translate-y-1 hover:border-primary/30 hover:bg-muted/40",
-                  selected === mood.value && "border-primary/50 bg-primary/10"
-                )}
-              >
-                <span className="text-3xl">{mood.emoji}</span>
-                <span className="text-xs text-muted-foreground">{mood.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-center">
-            <Button
-              disabled={!selected}
-              onClick={() =>
-                openComingSoon("Mood Tracker", { description: "Mood logging and history are still in development.", eta: "Sprint 3" })
-              }
-            >
-              Save today's mood
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>7-day trend</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={HISTORY}>
-              <defs>
-                <linearGradient id="moodGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.4} />
-                  <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-              <XAxis dataKey="day" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis domain={[0, 5]} hide />
-              <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 12 }} />
-              <Area type="monotone" dataKey="mood" stroke="var(--color-primary)" strokeWidth={2} fill="url(#moodGradient)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const [note, setNote] = useState("");
+  const [entries, setEntries] = useState<MoodEntry[]>([]);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { advancedApi.moodHistory(30).then((items) => { setEntries(items); const today = new Date().toISOString().slice(0, 10); const current = items.find((entry) => entry.loggedAt.slice(0, 10) === today); if (current) { setSelected(current.mood); setNote(current.note || ""); } }).catch(() => toast.error("Could not load mood history.")); }, []);
+  const chart = useMemo(() => entries.filter((entry) => entry.mood !== null).map((entry) => ({ day: new Date(entry.loggedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), mood: entry.mood })), [entries]);
+  const average = chart.length ? (chart.reduce((sum, entry) => sum + (entry.mood || 0), 0) / chart.length).toFixed(1) : "—";
+  const streak = useMemo(() => { const days = new Set(entries.filter((entry) => entry.mood !== null).map((entry) => entry.loggedAt.slice(0, 10))); let count = 0; const day = new Date(); while (days.has(day.toISOString().slice(0, 10))) { count++; day.setUTCDate(day.getUTCDate() - 1); } return count; }, [entries]);
+  const save = async () => { if (!selected) return; setSaving(true); try { const { entry } = await advancedApi.checkIn({ mood: selected, note }); setEntries((old) => [...old.filter((item) => item._id !== entry._id), entry].sort((a, b) => a.loggedAt.localeCompare(b.loggedAt))); toast.success("Today's mood has been saved."); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save your mood."); } finally { setSaving(false); } };
+  return <div className="space-y-6"><FeaturePageHeader icon={Smile} title="Mood Tracker" description="Log a daily check-in and see your mood over time." />
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-3"><StatCard icon={Flame} label="Current streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} accent="accent" /><StatCard icon={TrendingUp} label="30-day average" value={`${average} / 5`} accent="success" /><StatCard icon={Smile} label="Entries logged" value={entries.filter((entry) => entry.mood !== null).length} accent="primary" /></div>
+    <Card><CardHeader><CardTitle>How are you feeling today?</CardTitle><CardDescription>Your check-in is private to your account. You can update it later today.</CardDescription></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap justify-center gap-3 py-2">{MOODS.map((mood) => <button key={mood.value} aria-pressed={selected === mood.value} onClick={() => setSelected(mood.value)} className={cn("flex w-20 flex-col items-center gap-2 rounded-2xl border border-transparent p-4 transition-all hover:border-primary/30 hover:bg-muted/40", selected === mood.value && "border-primary/50 bg-primary/10")}><span className="text-3xl">{mood.emoji}</span><span className="text-xs text-muted-foreground">{mood.label}</span></button>)}</div><Textarea maxLength={1000} placeholder="Optional note about today..." value={note} onChange={(event) => setNote(event.target.value)} /><div className="flex justify-center"><Button disabled={!selected || saving} onClick={() => void save()}>{saving ? "Saving…" : "Save today's mood"}</Button></div></CardContent></Card>
+    {entries.find((entry) => entry.loggedAt.slice(0, 10) === new Date().toISOString().slice(0, 10))?.semanticAnalysis && (() => { const analysis = entries.find((entry) => entry.loggedAt.slice(0, 10) === new Date().toISOString().slice(0, 10))!.semanticAnalysis!; return <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card"><CardHeader><CardTitle className="flex items-center gap-2"><span className="text-primary">✦</span> Mood signal, explained</CardTitle><CardDescription>Explainable NLP feature analysis: polarity, negation, emotion themes, and selected context are combined into a transparent feature vector. This is a wellbeing reflection, not a diagnosis.</CardDescription></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap gap-2"><Badge variant="outline">{analysis.sentiment}</Badge><Badge variant="outline">{analysis.confidence} confidence</Badge>{analysis.emotions.map((emotion) => <Badge key={emotion.label} variant="secondary">{emotion.label} · {Math.round(emotion.score * 100)}%</Badge>)}</div>{analysis.evidence.length > 0 && <p className="text-sm text-muted-foreground">Signals noticed: {analysis.evidence.map((item) => item.term).join(", ")}</p>}<p className="rounded-xl bg-background/70 p-4 text-sm">{analysis.suggestion}</p></CardContent></Card>; })()}
+    <Card><CardHeader><CardTitle>30-day trend</CardTitle></CardHeader><CardContent>{chart.length ? <ResponsiveContainer width="100%" height={220}><AreaChart data={chart}><defs><linearGradient id="moodGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.4} /><stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} /></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} /><XAxis dataKey="day" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} /><YAxis domain={[0, 5]} hide /><Tooltip /><Area type="monotone" dataKey="mood" stroke="var(--color-primary)" strokeWidth={2} fill="url(#moodGradient)" connectNulls /></AreaChart></ResponsiveContainer> : <p className="py-12 text-center text-sm text-muted-foreground">Your mood history will appear here after you check in.</p>}</CardContent></Card>
+  </div>;
 }

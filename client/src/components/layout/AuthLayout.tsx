@@ -1,6 +1,6 @@
 import { Link, Outlet } from "react-router-dom";
 import { motion } from "framer-motion";
-import { GraduationCap, CheckSquare, Sparkles } from "lucide-react";
+import { ArrowLeft, GraduationCap, CheckSquare, Sparkles } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { Aurora } from "@/components/shared/Aurora";
 import { PageTransition } from "@/components/shared/PageTransition";
@@ -54,6 +54,12 @@ export function AuthLayout() {
           <Aurora />
         </div>
         <div className="w-full max-w-md">
+          <Link
+            to="/"
+            className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to home
+          </Link>
           <Link to="/" className="mb-8 flex justify-center lg:hidden">
             <Logo />
           </Link>
